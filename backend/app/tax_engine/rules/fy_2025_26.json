@@ -1,0 +1,86 @@
+{
+  "financial_year": "2025-26",
+  "assessment_year": "2026-27",
+  "cess_rate": 0.04,
+  "new_regime": {
+    "standard_deduction_salaried": 75000,
+    "slabs": [
+      {
+        "upto": 400000,
+        "rate": 0.0
+      },
+      {
+        "upto": 800000,
+        "rate": 0.05
+      },
+      {
+        "upto": 1200000,
+        "rate": 0.1
+      },
+      {
+        "upto": 1600000,
+        "rate": 0.15
+      },
+      {
+        "upto": 2000000,
+        "rate": 0.2
+      },
+      {
+        "upto": 2400000,
+        "rate": 0.25
+      },
+      {
+        "upto": null,
+        "rate": 0.3
+      }
+    ],
+    "rebate_87a": {
+      "income_limit": 1200000,
+      "max_rebate": 60000,
+      "marginal_relief": true
+    }
+  },
+  "old_regime": {
+    "standard_deduction_salaried": 50000,
+    "slabs": [
+      {
+        "upto": 250000,
+        "rate": 0.0
+      },
+      {
+        "upto": 500000,
+        "rate": 0.05
+      },
+      {
+        "upto": 1000000,
+        "rate": 0.2
+      },
+      {
+        "upto": null,
+        "rate": 0.3
+      }
+    ],
+    "rebate_87a": {
+      "income_limit": 500000,
+      "max_rebate": 12500,
+      "marginal_relief": false
+    }
+  },
+  "surcharge": {
+    "status": "not_implemented",
+    "note": "Applies only above 50 lakh taxable income. Engine must warn instead of computing."
+  },
+  "verification": {
+    "checked_on": "2026-12-31",
+    "official_source": "incometaxindia.gov.in/w/tax-rates-and-computation (last reviewed 26-Oct-2026)",
+    "basis": "Matches the official AY 2026-27 table on incometaxindia.gov.in (page last reviewed 26-Oct-2026).",
+    "new_regime_slabs": "official (AY 2026-27 table)",
+    "new_regime_rebate_87a_and_marginal_relief": "official, formula matches",
+    "old_regime_slabs_and_rebate_12500": "official (AY 2026-27 table, resident below 60 years)",
+    "cess_rate": "official",
+    "surcharge_table": "official, not implemented yet",
+    "standard_deduction": "official (separate Income Tax Dept notes, not on the rates page)",
+    "known_limits": "Resident below 60 years only. Senior citizen slabs not implemented.",
+    "notes": "Income-tax Act 2025 renumbers sections from 1 April 2026. Do not hardcode section numbers."
+  }
+}
