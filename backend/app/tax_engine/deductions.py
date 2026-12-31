@@ -120,3 +120,38 @@ def compute_80d(
         "total_allowed": total,
         "notes": notes,
     }
+
+
+def compute_80e(
+    financial_year: str = "2026-27",
+    education_loan_interest_paid=0,
+    repayment_year=1,
+) -> dict:
+    """Old regime deduction for education loan interest under section 80E.
+
+    repayment_year is 1 for the year interest repayment begins, 2 for the
+    next year, and so on. The full interest is allowed for up to 8 years.
+    The caller must confirm the loan is for higher education, from an
+    eligible lender, for self, spouse, children or a ward.
+    """
+    rules = load_rules(financial_year)
+    max_years = rules["old_regime"]["deduction_limits"]["section_80e"]["max_years"]
+
+    interest = _to_decimal(education_loan_interest_paid, "education_loan_interest_paid")
+    if (
+        isinstance(repayment_year, bool)
+        or not isinstance(repayment_year, int)
+        or repayment_year < 1
+    ):
+        raise ValueError("repayment_year must be a whole number, 1 or more")
+
+    notes = []
+    allowed = interest
+    if repayment_year > max_years:
+        allowed = Decimal(0)
+        notes.append(
+            "Deduction is available for only " + str(max_years)
+            + " years from the year repayment began."
+        )
+
+    return {"total_allowed": allowed, "notes": notes}

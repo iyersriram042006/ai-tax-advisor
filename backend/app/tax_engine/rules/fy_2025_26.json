@@ -74,6 +74,9 @@
         "cap_senior": 50000,
         "preventive_checkup_cap": 5000,
         "overall_cap": 100000
+      },
+      "section_80e": {
+        "max_years": 8
       }
     }
   },
@@ -94,6 +97,7 @@
     "known_limits": "Resident below 60 years only. Senior citizen slabs not implemented.",
     "notes": "Income-tax Act 2025 renumbers sections from 1 April 2026. Do not hardcode section numbers.",
     "deduction_limits_80c_group_and_nps": "official: incometaxindia.gov.in/w/deductions (checked 2026-12-31)",
-    "section_80d_limits": "official: incometaxindia.gov.in deductions page and section 80D text (checked 2026-12-31). Uninsured senior medical expenditure and HUF not implemented."
+    "section_80d_limits": "official: incometaxindia.gov.in deductions page and section 80D text (checked 2026-12-31). Uninsured senior medical expenditure and HUF not implemented.",
+    "section_80e": "official: incometaxindia.gov.in/w/deductions (checked 2026-12-31). Full interest deductible for up to 8 assessment years."
   }
 }

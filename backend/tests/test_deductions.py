@@ -130,3 +130,46 @@ def test_80d_feeds_old_regime_calculation():
     ded = compute_80d(self_family_premium=20000, parents_premium=30000)
     result = calculate_old_regime(1000000, deductions=ded["total_allowed"])
     assert result["total_tax"] == Decimal(97240)
+
+
+from app.tax_engine.deductions import compute_80e
+
+
+def test_80e_has_no_amount_cap():
+    result = compute_80e(education_loan_interest_paid=600000, repayment_year=1)
+    assert result["total_allowed"] == Decimal(600000)
+
+
+def test_80e_allowed_in_eighth_year():
+    result = compute_80e(education_loan_interest_paid=60000, repayment_year=8)
+    assert result["total_allowed"] == Decimal(60000)
+
+
+def test_80e_not_allowed_after_eight_years():
+    result = compute_80e(education_loan_interest_paid=60000, repayment_year=9)
+    assert result["total_allowed"] == Decimal(0)
+    assert len(result["notes"]) == 1
+
+
+def test_80e_zero_interest():
+    result = compute_80e(education_loan_interest_paid=0, repayment_year=3)
+    assert result["total_allowed"] == Decimal(0)
+
+
+@pytest.mark.parametrize("bad_year", [0, -1, 2.5, True])
+def test_80e_invalid_repayment_year_rejected(bad_year):
+    with pytest.raises(ValueError):
+        compute_80e(education_loan_interest_paid=1000, repayment_year=bad_year)
+
+
+def test_80e_negative_interest_rejected():
+    with pytest.raises(ValueError):
+        compute_80e(education_loan_interest_paid=-1)
+
+
+def test_80e_feeds_old_regime_calculation():
+    # Salary 10L, 80E 1L: taxable 8.5L,
+    # tax = 12,500 + 70,000 = 82,500, with cess 85,800.
+    ded = compute_80e(education_loan_interest_paid=100000, repayment_year=2)
+    result = calculate_old_regime(1000000, deductions=ded["total_allowed"])
+    assert result["total_tax"] == Decimal(85800)
