@@ -98,6 +98,13 @@
     "notes": "Income-tax Act 2025 renumbers sections from 1 April 2026. Do not hardcode section numbers.",
     "deduction_limits_80c_group_and_nps": "official: incometaxindia.gov.in/w/deductions (checked 2026-12-31)",
     "section_80d_limits": "official: incometaxindia.gov.in deductions page and section 80D text (checked 2026-12-31). Uninsured senior medical expenditure and HUF not implemented.",
-    "section_80e": "official: incometaxindia.gov.in/w/deductions (checked 2026-12-31). Full interest deductible for up to 8 assessment years."
+    "section_80e": "official: incometaxindia.gov.in/w/deductions (checked 2026-12-31). Full interest deductible for up to 8 assessment years.",
+    "employer_nps_80ccd_2": "official: incometaxindia.gov.in/w/deductions (checked 2026-12-31). Salary means basic plus DA. Assumes salary_income already includes the employer contribution; to be reconfirmed in Phase 5."
+  },
+  "employer_nps": {
+    "percent_of_salary_new_regime": 0.14,
+    "percent_of_salary_government": 0.14,
+    "percent_of_salary_old_regime_other": 0.1,
+    "aggregate_employer_contribution_limit": 750000
   }
 }

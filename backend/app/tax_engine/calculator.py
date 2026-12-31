@@ -48,7 +48,10 @@ def compute_slab_tax(taxable_income: Decimal, slabs: list) -> tuple:
 
 
 def calculate_new_regime(
-    salary_income, financial_year: str = "2026-27", is_salaried: bool = True
+    salary_income,
+    financial_year: str = "2026-27",
+    is_salaried: bool = True,
+    deductions=0,
 ) -> dict:
     """New regime tax for a person whose only income is salary income.
 
@@ -64,7 +67,10 @@ def calculate_new_regime(
         standard_deduction = min(
             Decimal(regime["standard_deduction_salaried"]), salary
         )
-    taxable_income = salary - standard_deduction
+    income_after_standard = salary - standard_deduction
+    claimed = _to_decimal(deductions, "deductions")
+    deductions_allowed = min(claimed, income_after_standard)
+    taxable_income = income_after_standard - deductions_allowed
 
     slab_tax, breakdown = compute_slab_tax(taxable_income, regime["slabs"])
 
@@ -85,6 +91,11 @@ def calculate_new_regime(
     total_tax = tax_after_relief + cess
 
     warnings = []
+    if claimed > deductions_allowed:
+        warnings.append(
+            "Deductions claimed exceed income after standard deduction, "
+            "so they were limited."
+        )
     if taxable_income > SURCHARGE_THRESHOLD:
         warnings.append(
             "Taxable income exceeds 50 lakh. Surcharge applies but is not "
@@ -101,6 +112,8 @@ def calculate_new_regime(
         "slab_tax": slab_tax,
         "rebate_87a": rebate,
         "marginal_relief": marginal_relief,
+        "deductions_claimed": claimed,
+        "deductions_allowed": deductions_allowed,
         "tax_after_relief": tax_after_relief,
         "cess": cess,
         "total_tax": total_tax,

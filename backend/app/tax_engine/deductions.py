@@ -155,3 +155,49 @@ def compute_80e(
         )
 
     return {"total_allowed": allowed, "notes": notes}
+
+
+def compute_80ccd_2(
+    financial_year: str = "2026-27",
+    regime: str = "new",
+    employer_nps_contribution=0,
+    basic_plus_da=0,
+    is_government_employee: bool = False,
+) -> dict:
+    """Deduction for the employer's NPS contribution under 80CCD(2).
+
+    Available in both regimes. The limit is a percentage of basic plus DA:
+    14 percent in the new regime or for government employees, otherwise
+    10 percent. It sits outside the 1.5 lakh and 2 lakh NPS limits.
+    The caller passes salary_income that already includes this contribution.
+    """
+    if regime not in ("old", "new"):
+        raise ValueError("regime must be 'old' or 'new'")
+    rules = load_rules(financial_year)
+    nps = rules["employer_nps"]
+
+    contribution = _to_decimal(employer_nps_contribution, "employer_nps_contribution")
+    salary_base = _to_decimal(basic_plus_da, "basic_plus_da")
+
+    if is_government_employee:
+        percent = nps["percent_of_salary_government"]
+    elif regime == "new":
+        percent = nps["percent_of_salary_new_regime"]
+    else:
+        percent = nps["percent_of_salary_old_regime_other"]
+
+    cap = salary_base * percent
+    allowed = min(contribution, cap)
+
+    notes = []
+    if contribution > allowed:
+        notes.append(
+            "Employer NPS contribution is limited to a percentage of basic plus DA."
+        )
+    if contribution > Decimal(nps["aggregate_employer_contribution_limit"]):
+        notes.append(
+            "Employer contributions to PF, NPS and superannuation above "
+            "7.5 lakh in total are taxable as salary. This is not computed here."
+        )
+
+    return {"total_allowed": allowed, "cap": cap, "notes": notes}

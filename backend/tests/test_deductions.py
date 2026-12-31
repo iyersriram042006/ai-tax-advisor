@@ -173,3 +173,88 @@ def test_80e_feeds_old_regime_calculation():
     ded = compute_80e(education_loan_interest_paid=100000, repayment_year=2)
     result = calculate_old_regime(1000000, deductions=ded["total_allowed"])
     assert result["total_tax"] == Decimal(85800)
+
+
+from app.tax_engine.calculator import calculate_new_regime
+from app.tax_engine.deductions import compute_80ccd_2
+
+
+def test_80ccd2_new_regime_cap_is_14_percent():
+    result = compute_80ccd_2(
+        regime="new", employer_nps_contribution=100000, basic_plus_da=500000
+    )
+    assert result["total_allowed"] == Decimal(70000)
+
+
+def test_80ccd2_old_regime_cap_is_10_percent():
+    result = compute_80ccd_2(
+        regime="old", employer_nps_contribution=100000, basic_plus_da=500000
+    )
+    assert result["total_allowed"] == Decimal(50000)
+
+
+def test_80ccd2_government_employee_gets_14_percent_in_old_regime():
+    result = compute_80ccd_2(
+        regime="old",
+        employer_nps_contribution=100000,
+        basic_plus_da=500000,
+        is_government_employee=True,
+    )
+    assert result["total_allowed"] == Decimal(70000)
+
+
+def test_80ccd2_under_cap_is_fully_allowed():
+    for regime in ("old", "new"):
+        result = compute_80ccd_2(
+            regime=regime, employer_nps_contribution=40000, basic_plus_da=500000
+        )
+        assert result["total_allowed"] == Decimal(40000)
+
+
+def test_80ccd2_no_salary_base_gives_zero():
+    result = compute_80ccd_2(employer_nps_contribution=50000)
+    assert result["total_allowed"] == Decimal(0)
+
+
+def test_80ccd2_invalid_regime_rejected():
+    with pytest.raises(ValueError):
+        compute_80ccd_2(regime="other")
+
+
+def test_80ccd2_negative_rejected():
+    with pytest.raises(ValueError):
+        compute_80ccd_2(employer_nps_contribution=-1)
+
+
+def test_80ccd2_warns_above_aggregate_limit():
+    result = compute_80ccd_2(
+        regime="new", employer_nps_contribution=800000, basic_plus_da=10000000
+    )
+    assert result["total_allowed"] == Decimal(800000)
+    assert len(result["notes"]) == 1
+
+
+def test_new_regime_employer_nps_enters_rebate_zone():
+    # Salary 13L: taxable 12.25L, relief leaves tax 25,000, with cess 26,000.
+    assert calculate_new_regime(1300000)["total_tax"] == Decimal(26000)
+    # With 60,000 employer NPS: taxable 11.65L, slab tax 26,500, fully rebated.
+    result = calculate_new_regime(1300000, deductions=60000)
+    assert result["taxable_income"] == Decimal(1165000)
+    assert result["total_tax"] == Decimal(0)
+
+
+def test_new_regime_deductions_capped_at_income():
+    result = calculate_new_regime(100000, deductions=50000)
+    assert result["deductions_allowed"] == Decimal(25000)
+    assert result["total_tax"] == Decimal(0)
+    assert len(result["warnings"]) == 1
+
+
+def test_old_regime_with_employer_nps():
+    # Salary 15L, 50,000 employer NPS: taxable 14L,
+    # tax = 12,500 + 100,000 + 120,000 = 232,500, with cess 241,800.
+    ded = compute_80ccd_2(
+        regime="old", employer_nps_contribution=50000, basic_plus_da=600000
+    )
+    result = calculate_old_regime(1500000, deductions=ded["total_allowed"])
+    assert result["total_tax"] == Decimal(241800)
