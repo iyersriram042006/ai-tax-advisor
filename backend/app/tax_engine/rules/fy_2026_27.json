@@ -64,6 +64,11 @@
       "income_limit": 500000,
       "max_rebate": 12500,
       "marginal_relief": false
+    },
+    "deduction_limits": {
+      "section_80c_group_cap": 150000,
+      "section_80ccd_1b_cap": 50000,
+      "section_80ccd_1_percent_of_salary": 0.1
     }
   },
   "surcharge": {
@@ -81,6 +86,7 @@
     "surcharge_table": "official, not implemented yet",
     "standard_deduction": "official (separate Income Tax Dept notes, not on the rates page)",
     "known_limits": "Resident below 60 years only. Senior citizen slabs not implemented.",
-    "notes": "Income-tax Act 2025 renumbers sections from 1 April 2026. Do not hardcode section numbers."
+    "notes": "Income-tax Act 2025 renumbers sections from 1 April 2026. Do not hardcode section numbers.",
+    "deduction_limits_80c_group_and_nps": "official: incometaxindia.gov.in/w/deductions (checked 2026-12-31)"
   }
 }
