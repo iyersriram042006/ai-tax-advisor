@@ -106,3 +106,72 @@ def calculate_new_regime(
         "total_tax": total_tax,
         "warnings": warnings,
     }
+
+
+def calculate_old_regime(
+    salary_income,
+    financial_year: str = "2026-27",
+    is_salaried: bool = True,
+    deductions=0,
+) -> dict:
+    """Old regime tax for a resident below 60 whose only income is salary.
+
+    deductions is a single pre-validated total (Chapter VI-A etc.).
+    Per-section limits are added in a later step.
+    """
+    rules = load_rules(financial_year)
+    regime = rules["old_regime"]
+    salary = _to_decimal(salary_income, "salary_income")
+    claimed = _to_decimal(deductions, "deductions")
+
+    standard_deduction = Decimal(0)
+    if is_salaried:
+        standard_deduction = min(
+            Decimal(regime["standard_deduction_salaried"]), salary
+        )
+    income_after_standard = salary - standard_deduction
+
+    # Deductions cannot take taxable income below zero.
+    deductions_allowed = min(claimed, income_after_standard)
+    taxable_income = income_after_standard - deductions_allowed
+
+    slab_tax, breakdown = compute_slab_tax(taxable_income, regime["slabs"])
+
+    # Old regime rebate: no marginal relief, so it disappears above the limit.
+    rebate_rules = regime["rebate_87a"]
+    rebate = Decimal(0)
+    if taxable_income <= Decimal(rebate_rules["income_limit"]):
+        rebate = min(slab_tax, Decimal(rebate_rules["max_rebate"]))
+
+    tax_after_rebate = slab_tax - rebate
+    cess = tax_after_rebate * rules["cess_rate"]
+    total_tax = tax_after_rebate + cess
+
+    warnings = []
+    if claimed > deductions_allowed:
+        warnings.append(
+            "Deductions claimed exceed income after standard deduction, "
+            "so they were limited."
+        )
+    if taxable_income > SURCHARGE_THRESHOLD:
+        warnings.append(
+            "Taxable income exceeds 50 lakh. Surcharge applies but is not "
+            "implemented yet, so this result is incomplete."
+        )
+
+    return {
+        "financial_year": financial_year,
+        "regime": "old",
+        "salary_income": salary,
+        "standard_deduction": standard_deduction,
+        "deductions_claimed": claimed,
+        "deductions_allowed": deductions_allowed,
+        "taxable_income": taxable_income,
+        "slab_breakdown": breakdown,
+        "slab_tax": slab_tax,
+        "rebate_87a": rebate,
+        "tax_after_relief": tax_after_rebate,
+        "cess": cess,
+        "total_tax": total_tax,
+        "warnings": warnings,
+    }
