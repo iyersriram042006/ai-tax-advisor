@@ -54,3 +54,69 @@ def compute_80c_group_and_nps(
         "total_allowed": group_allowed + nps_extra_allowed,
         "notes": notes,
     }
+
+
+def compute_80d(
+    financial_year: str = "2026-27",
+    self_family_premium=0,
+    parents_premium=0,
+    preventive_checkup_self_family=0,
+    preventive_checkup_parents=0,
+    self_or_spouse_is_senior=False,
+    parent_is_senior=False,
+) -> dict:
+    """Old regime health insurance deduction under section 80D.
+
+    Two buckets: self, spouse and children; and parents. Preventive
+    check-ups are limited to 5000 in aggregate and sit inside the buckets.
+    Premiums must be paid by a mode other than cash (not verified here).
+    Not supported yet: uninsured senior medical expenditure, HUF claims.
+    """
+    rules = load_rules(financial_year)
+    limits = rules["old_regime"]["deduction_limits"]["section_80d"]
+
+    prem_self = _to_decimal(self_family_premium, "self_family_premium")
+    prem_parents = _to_decimal(parents_premium, "parents_premium")
+    pre_self = _to_decimal(
+        preventive_checkup_self_family, "preventive_checkup_self_family"
+    )
+    pre_parents = _to_decimal(
+        preventive_checkup_parents, "preventive_checkup_parents"
+    )
+
+    def bucket_cap(is_senior):
+        key = "cap_senior" if is_senior else "cap_below_60"
+        return Decimal(limits[key])
+
+    self_cap = bucket_cap(self_or_spouse_is_senior)
+    parents_cap = bucket_cap(parent_is_senior)
+    notes = []
+
+    # Check-ups: 5000 in aggregate, filled into the self bucket first.
+    preventive_cap = Decimal(limits["preventive_checkup_cap"])
+    preventive_total = min(pre_self + pre_parents, preventive_cap)
+    if pre_self + pre_parents > preventive_cap:
+        notes.append(
+            "Preventive check-up deduction is limited to 5000 in aggregate."
+        )
+    pre_self_used = min(pre_self, preventive_total)
+    pre_parents_used = preventive_total - pre_self_used
+
+    self_claim = prem_self + pre_self_used
+    self_allowed = min(self_claim, self_cap)
+    if self_claim > self_allowed:
+        notes.append("Self and family claim was limited to the bucket cap.")
+
+    parents_claim = prem_parents + pre_parents_used
+    parents_allowed = min(parents_claim, parents_cap)
+    if parents_claim > parents_allowed:
+        notes.append("Parents claim was limited to the bucket cap.")
+
+    total = min(self_allowed + parents_allowed, Decimal(limits["overall_cap"]))
+
+    return {
+        "self_family_allowed": self_allowed,
+        "parents_allowed": parents_allowed,
+        "total_allowed": total,
+        "notes": notes,
+    }

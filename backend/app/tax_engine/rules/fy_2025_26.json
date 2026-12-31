@@ -68,7 +68,13 @@
     "deduction_limits": {
       "section_80c_group_cap": 150000,
       "section_80ccd_1b_cap": 50000,
-      "section_80ccd_1_percent_of_salary": 0.1
+      "section_80ccd_1_percent_of_salary": 0.1,
+      "section_80d": {
+        "cap_below_60": 25000,
+        "cap_senior": 50000,
+        "preventive_checkup_cap": 5000,
+        "overall_cap": 100000
+      }
     }
   },
   "surcharge": {
@@ -87,6 +93,7 @@
     "standard_deduction": "official (separate Income Tax Dept notes, not on the rates page)",
     "known_limits": "Resident below 60 years only. Senior citizen slabs not implemented.",
     "notes": "Income-tax Act 2025 renumbers sections from 1 April 2026. Do not hardcode section numbers.",
-    "deduction_limits_80c_group_and_nps": "official: incometaxindia.gov.in/w/deductions (checked 2026-12-31)"
+    "deduction_limits_80c_group_and_nps": "official: incometaxindia.gov.in/w/deductions (checked 2026-12-31)",
+    "section_80d_limits": "official: incometaxindia.gov.in deductions page and section 80D text (checked 2026-12-31). Uninsured senior medical expenditure and HUF not implemented."
   }
 }

@@ -57,3 +57,76 @@ def test_feeds_into_old_regime_calculation():
     )
     result = calculate_old_regime(1500000, deductions=ded["total_allowed"])
     assert result["total_tax"] == Decimal(195000)
+
+
+from app.tax_engine.deductions import compute_80d
+
+
+def test_80d_self_bucket_capped_at_25000():
+    result = compute_80d(self_family_premium=30000)
+    assert result["total_allowed"] == Decimal(25000)
+
+
+def test_80d_parents_below_60():
+    result = compute_80d(self_family_premium=20000, parents_premium=30000)
+    assert result["total_allowed"] == Decimal(45000)  # 20,000 + 25,000
+
+
+def test_80d_senior_parents_get_50000_bucket():
+    result = compute_80d(
+        self_family_premium=20000, parents_premium=60000, parent_is_senior=True
+    )
+    assert result["total_allowed"] == Decimal(70000)  # 20,000 + 50,000
+
+
+def test_80d_both_senior_hits_one_lakh():
+    result = compute_80d(
+        self_family_premium=60000,
+        parents_premium=60000,
+        self_or_spouse_is_senior=True,
+        parent_is_senior=True,
+    )
+    assert result["total_allowed"] == Decimal(100000)
+
+
+def test_80d_checkup_sits_inside_bucket_cap():
+    result = compute_80d(
+        self_family_premium=25000, preventive_checkup_self_family=5000
+    )
+    assert result["total_allowed"] == Decimal(25000)
+
+
+def test_80d_checkup_fits_when_room_left():
+    result = compute_80d(
+        self_family_premium=18000, preventive_checkup_self_family=4000
+    )
+    assert result["total_allowed"] == Decimal(22000)
+
+
+def test_80d_checkup_capped_at_5000():
+    result = compute_80d(preventive_checkup_self_family=8000)
+    assert result["total_allowed"] == Decimal(5000)
+    assert len(result["notes"]) == 1
+
+
+def test_80d_checkup_aggregate_split_between_buckets():
+    # 4,000 + 4,000 is limited to 5,000 total: 4,000 self and 1,000 parents.
+    result = compute_80d(
+        preventive_checkup_self_family=4000, preventive_checkup_parents=4000
+    )
+    assert result["self_family_allowed"] == Decimal(4000)
+    assert result["parents_allowed"] == Decimal(1000)
+    assert result["total_allowed"] == Decimal(5000)
+
+
+def test_80d_negative_rejected():
+    with pytest.raises(ValueError):
+        compute_80d(self_family_premium=-1)
+
+
+def test_80d_feeds_old_regime_calculation():
+    # Salary 10L, 80D 45,000: taxable 9.05L,
+    # tax = 12,500 + 81,000 = 93,500, with cess 97,240.
+    ded = compute_80d(self_family_premium=20000, parents_premium=30000)
+    result = calculate_old_regime(1000000, deductions=ded["total_allowed"])
+    assert result["total_tax"] == Decimal(97240)
